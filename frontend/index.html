@@ -274,7 +274,14 @@ function expandToFullWord(sel) {
     const raw = sel.toString();
     if (!raw.trim()) return { word: '', spans: [] };
 
-    // Build full text from all spans in DOM order, tracking offsets
+    // For multi-word selections (sentences), just normalize umlauts and return as-is.
+    // No word boundary expansion needed — the user selected exactly what they wanted.
+    if (raw.trim().includes(' ')) {
+        const normalized = raw.replace(/\s*([\p{M}]+)(\p{L})/gu, '$2$1').trim();
+        return { word: normalized, spans: [] };
+    }
+
+    // Single word: expand to full word boundaries to fix umlaut splits
     const spans = Array.from(tl.querySelectorAll('span'));
     let fullText = '';
     const spanOffsets = [];
@@ -286,14 +293,11 @@ function expandToFullWord(sel) {
 
     if (!fullText) return fallback;
 
-    // Normalize: move combining marks past the following letter
     const normalized = fullText.replace(/\s*([\p{M}]+)(\p{L})/gu, '$2$1');
 
-    // Find which span the selection anchor is in
     let anchorSpan = sel.anchorNode;
     while (anchorSpan && anchorSpan.parentElement !== tl) anchorSpan = anchorSpan.parentElement;
 
-    // Find position in normalized text
     let selStart = 0;
     if (anchorSpan) {
         const entry = spanOffsets.find(e => e.span === anchorSpan);
@@ -309,7 +313,6 @@ function expandToFullWord(sel) {
         else return fallback;
     }
 
-    // Expand to word boundaries
     const isWordChar = ch => /[\p{L}\p{M}\p{N}'\u2019\-]/u.test(ch);
     let start = selStart, end = selStart;
     while (start > 0 && isWordChar(normalized[start - 1])) start--;
@@ -317,7 +320,6 @@ function expandToFullWord(sel) {
 
     const expanded = normalized.slice(start, end).trim();
 
-    // Map expanded word range back to raw fullText to find which spans it covers
     const wordSpans = [];
     let normPos = 0;
     for (const entry of spanOffsets) {
