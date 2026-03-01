@@ -135,6 +135,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
 let pdfDoc = null, currentPage = 1, totalPages = 0, currentScale = 1.5, pdfFileName = '';
 let currentLookup = null;
 let currentGrammar = null;
+let vocabFilterPdf = true; // true = filter to current PDF, false = show all
+let savedVocabCount = 0;
 
 // --- PDF Rendering ---
 const canvasWrap = document.getElementById('canvas-wrap');
@@ -154,6 +156,7 @@ document.getElementById('pdf-input').addEventListener('change', e => {
             uploadArea.style.display = 'none';
             canvasWrap.style.display = 'block';
             renderPage(currentPage);
+            updateVocabBadge();
         });
     };
     reader.readAsArrayBuffer(file);
@@ -467,8 +470,22 @@ function saveWord(word, definition, grammar, examples) {
     .then(() => {
         const btn = document.querySelector('.gv-save button') || document.getElementById('tt-save');
         if (btn) { const orig = btn.textContent; btn.textContent = 'Saved!'; setTimeout(() => btn.textContent = orig, 1500); }
+        updateVocabBadge();
     })
     .catch(() => alert('Failed to save.'));
+}
+
+function updateVocabBadge() {
+    if (!pdfFileName) return;
+    fetch(`${API}/vocab?pdf_name=${encodeURIComponent(pdfFileName)}`)
+        .then(r => r.json())
+        .then(items => {
+            savedVocabCount = items.length;
+            document.getElementById('btn-vocab').textContent = savedVocabCount > 0
+                ? `My Vocabulary (${savedVocabCount})`
+                : 'My Vocabulary';
+        })
+        .catch(() => {});
 }
 
 // --- Vocabulary List ---
@@ -479,11 +496,21 @@ document.getElementById('btn-vocab').addEventListener('click', () => {
 
 function loadVocabList() {
     panelBody.innerHTML = '<span class="spinner"></span> Loading...';
-    fetch(`${API}/vocab`)
+    const url = vocabFilterPdf && pdfFileName
+        ? `${API}/vocab?pdf_name=${encodeURIComponent(pdfFileName)}`
+        : `${API}/vocab`;
+    fetch(url)
         .then(r => r.json())
         .then(items => {
-            if (!items.length) { panelBody.innerHTML = '<div style="color:#7a7a9a;">No saved words yet. Select a word and click Save.</div>'; return; }
-            panelBody.innerHTML = items.map(v => `
+            const filterBtn = `<div style="margin-bottom:10px;">
+                <button onclick="toggleVocabFilter()" style="padding:4px 10px;border:1px solid #0f3460;background:${vocabFilterPdf ? '#0f3460' : '#1a1a2e'};color:#e0e0e0;border-radius:4px;cursor:pointer;font-size:12px;">
+                    ${vocabFilterPdf ? 'This PDF' : 'All PDFs'}
+                </button></div>`;
+            if (!items.length) {
+                panelBody.innerHTML = filterBtn + '<div style="color:#7a7a9a;">No saved words yet. Select a word and click Save.</div>';
+                return;
+            }
+            panelBody.innerHTML = filterBtn + items.map(v => `
                 <div class="vocab-card">
                     <button class="vc-del" onclick="deleteVocab(${v.id}, this)">remove</button>
                     <div class="vc-word">${esc(v.word)}</div>
@@ -494,9 +521,14 @@ function loadVocabList() {
         .catch(() => { panelBody.innerHTML = '<div style="color:#e94560;">Failed to load vocabulary.</div>'; });
 }
 
+function toggleVocabFilter() {
+    vocabFilterPdf = !vocabFilterPdf;
+    loadVocabList();
+}
+
 function deleteVocab(id, btn) {
     fetch(`${API}/vocab/${id}`, { method: 'DELETE' })
-        .then(() => { btn.closest('.vocab-card').remove(); })
+        .then(() => { btn.closest('.vocab-card').remove(); updateVocabBadge(); })
         .catch(() => alert('Failed to delete.'));
 }
 
