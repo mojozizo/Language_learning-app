@@ -12,7 +12,7 @@
       "Tooltip 'More' button still opens side panel with full analysis",
       "Save button saves the sentence with its translation to vocabulary DB"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "FEAT-002",
@@ -27,6 +27,6 @@
       "A toggle in the vocab panel switches between 'This PDF' and 'All PDFs'",
       "Saved words on the current page get a subtle persistent highlight (yellow) on the text layer"
     ],
-    "passes": false
+    "passes": true
   }
 ]
