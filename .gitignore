@@ -34,3 +34,5 @@ build/
 # /wiktionary_api/wiktionary-tool/venv/
 
 # Add any other project-specific ignores below
+.env
+*.db
