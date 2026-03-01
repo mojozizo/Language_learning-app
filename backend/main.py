@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from typing import Optional
 from database import init_db, get_db
 from wiktionary_service import lookup_word
-from llm_service import get_grammar
+from llm_service import get_grammar, translate_sentence
 
 app = FastAPI(title="German PDF Reader API", version="1.0.0")
 
@@ -50,6 +50,19 @@ async def api_grammar(req: GrammarRequest):
     if not text:
         raise HTTPException(400, "Text is required")
     return await get_grammar(text, req.context_sentence, req.language)
+
+
+class TranslateRequest(BaseModel):
+    text: str
+    language: Optional[str] = "german"
+
+
+@app.post("/api/v1/translate")
+async def api_translate(req: TranslateRequest):
+    text = req.text.strip()
+    if not text:
+        raise HTTPException(400, "Text is required")
+    return await translate_sentence(text, req.language)
 
 
 # --- Vocabulary CRUD ---

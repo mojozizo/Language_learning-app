@@ -56,6 +56,22 @@ class TestGrammarEndpoint:
         assert resp.status_code == 400
 
 
+class TestTranslateEndpoint:
+    @respx.mock
+    def test_translate_success(self, client, monkeypatch):
+        import config, llm_service
+        monkeypatch.setattr(config, "LLM_PROVIDER", "groq")
+        monkeypatch.setitem(llm_service.PROVIDERS["groq"], "key", "test-key")
+        respx.post(config.GROQ_URL).mock(return_value=httpx.Response(200, json=LLM_CHAT_RESPONSE))
+        resp = client.post("/api/v1/translate", json={"text": "Das Haus ist groß"})
+        assert resp.status_code == 200
+        assert "translation" in resp.json()
+
+    def test_translate_empty_text_rejected(self, client):
+        resp = client.post("/api/v1/translate", json={"text": "  "})
+        assert resp.status_code == 400
+
+
 class TestVocabEndpoints:
     def _save(self, client, word="Haus", page=1):
         return client.post("/api/v1/vocab", json={

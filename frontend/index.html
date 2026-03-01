@@ -212,6 +212,8 @@ const ttDef = document.getElementById('tt-def');
 
 function hideTooltip() { tooltip.style.display = 'none'; currentLookup = null; clearWordHighlights(); }
 
+function isSentence(text) { return text.includes(' '); }
+
 function showTooltip(x, y, word) {
     ttWord.textContent = word;
     ttDef.innerHTML = '<span class="tt-loading"><span class="spinner"></span> Looking up...</span>';
@@ -224,17 +226,33 @@ function showTooltip(x, y, word) {
     tooltip.style.left = Math.max(8, left) + 'px';
     tooltip.style.top = Math.max(8, top) + 'px';
 
-    fetch(`${API}/lookup/${encodeURIComponent(word)}`)
+    if (isSentence(word)) {
+        // Multi-word: send to LLM for translation
+        fetch(`${API}/translate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: word }),
+        })
         .then(r => r.json())
         .then(data => {
-            currentLookup = data;
-            if (data.found) {
-                ttDef.textContent = data.definitions.substring(0, 500);
-            } else {
-                ttDef.textContent = 'Not found in Wiktionary. Click "Grammar & Examples" for LLM analysis.';
-            }
+            currentLookup = { word, definitions: data.translation, found: true };
+            ttDef.textContent = data.translation?.substring(0, 600) || 'No translation available.';
         })
-        .catch(() => { ttDef.textContent = 'Lookup failed. Try "Grammar & Examples".'; });
+        .catch(() => { ttDef.textContent = 'Translation failed.'; });
+    } else {
+        // Single word: Wiktionary lookup
+        fetch(`${API}/lookup/${encodeURIComponent(word)}`)
+            .then(r => r.json())
+            .then(data => {
+                currentLookup = data;
+                if (data.found) {
+                    ttDef.textContent = data.definitions.substring(0, 500);
+                } else {
+                    ttDef.textContent = 'Not found in Wiktionary. Click "Grammar & Examples" for LLM analysis.';
+                }
+            })
+            .catch(() => { ttDef.textContent = 'Lookup failed. Try "Grammar & Examples".'; });
+    }
 }
 
 // Strip leading/trailing punctuation but keep internal hyphens/apostrophes

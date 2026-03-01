@@ -80,3 +80,15 @@ class TestGetGrammar:
         route = respx.post(config.GROQ_URL).mock(return_value=httpx.Response(200, json=LLM_CHAT_RESPONSE))
         await llm_service.get_grammar("Haus", context_sentence="Das Haus ist groß.")
         assert b"Das Haus ist" in route.calls[0].request.content
+
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_translate_sentence(self, monkeypatch):
+        import config, llm_service
+        monkeypatch.setattr(config, "LLM_PROVIDER", "groq")
+        monkeypatch.setitem(llm_service.PROVIDERS["groq"], "key", "test-key")
+        respx.post(config.GROQ_URL).mock(return_value=httpx.Response(200, json=LLM_CHAT_RESPONSE))
+        result = await llm_service.translate_sentence("Das Haus ist groß")
+        assert result["text"] == "Das Haus ist groß"
+        assert "translation" in result
+        assert result["provider"] == "groq"
