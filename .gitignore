@@ -1,38 +1,29 @@
-# Python-specific ignores
-*.pyc
-*__pycache__/
-**/.DS_Store
-
-# Virtual environment
-.venv/
-venv/
-env/
-*/venv/
-**/venv/
-
-# OS or Editor related
-.idea/
-.vscode/
-*.swp
-*.swo
-tmp/
-temp/
-
-# Log files
-*.log
-
-# Dependency directories
+# Dependencies
 node_modules/
-/react/german-pdf-learner/node_modules/
 
-# Compiled files
+# Build outputs
 dist/
 build/
 
-# Specific to wiktionary_api
-# /wiktionary_api/wiktionary-tool/__pycache__/
-# /wiktionary_api/wiktionary-tool/venv/
-
-# Add any other project-specific ignores below
+# Environment & local state
 .env
+.env.local
+*.log
 *.db
+bun.lock
+
+# Editor & OS metadata
+.aistudio/
+.DS_Store
+.idea/
+.vscode/
+*.swp
+tmp/
+temp/
+
+# Test artifacts
+test-results/
+playwright-report/
+e2e/test-results/
+e2e/playwright-report/
+coverage/

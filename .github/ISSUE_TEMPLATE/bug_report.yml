@@ -1,0 +1,39 @@
+name: Bug Report
+description: Report a bug in PDF rendering, word selection, lookups, or vocabulary storage
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report an issue!
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the unexpected behavior clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce this? (e.g., PDF zoom level, split umlaut word, browser)
+      placeholder: |
+        1. Open PDF ...
+        2. Select word ...
+        3. See error ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - PDF Viewer & Text Selection
+        - Wiktionary Lookup
+        - AI Grammar / Translation
+        - Vocabulary Deck & IndexedDB
+        - Flashcard Quiz
+        - Build / CI
+    validations:
+      required: true

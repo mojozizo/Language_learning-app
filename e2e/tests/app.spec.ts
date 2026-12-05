@@ -11,112 +11,95 @@ const MINIMAL_PDF = Buffer.from(
   'trailer<</Size 6/Root 1 0 R>>\nstartxref\n429\n%%EOF'
 );
 
-test.describe('Page Load', () => {
-  test('shows upload area on initial load', async ({ page }) => {
+test.describe('Page Load & Theme', () => {
+  test('shows upload dropzone on initial load', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#upload-area')).toBeVisible();
-    await expect(page.locator('#upload-area label')).toContainText('Click to open a PDF');
+    await expect(page.locator('label[for="pdf-input"]')).toBeVisible();
+    await expect(page.locator('label[for="pdf-input"]')).toContainText('Open a German PDF');
   });
 
-  test('toolbar buttons are present', async ({ page }) => {
+  test('toolbar buttons and theme toggle work', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#btn-prev')).toBeVisible();
     await expect(page.locator('#btn-next')).toBeVisible();
+    await expect(page.locator('#page-jump-input')).toBeVisible();
     await expect(page.locator('#btn-vocab')).toBeVisible();
+    await expect(page.locator('#btn-flashcards')).toBeVisible();
     await expect(page.locator('#scale')).toBeVisible();
+
+    const wasDark = await page.locator('html').evaluate((el) => el.classList.contains('dark'));
+    await page.click('#btn-theme');
+    const isDarkNow = await page.locator('html').evaluate((el) => el.classList.contains('dark'));
+    expect(isDarkNow).toBe(!wasDark);
   });
 
-  test('side panel is initially closed', async ({ page }) => {
+  test('side panel and tooltip are initially closed', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#side-panel')).not.toHaveClass(/open/);
-  });
-
-  test('tooltip is initially hidden', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('#tooltip')).toBeHidden();
+    await expect(page.locator('#side-panel')).toHaveCount(0);
+    await expect(page.locator('#tooltip')).toHaveCount(0);
   });
 });
 
-test.describe('PDF Upload', () => {
-  test('uploading a PDF shows the canvas and page number', async ({ page }) => {
+test.describe('PDF Upload & Continuous Reader', () => {
+  test('uploading a PDF renders the page canvas and metadata', async ({ page }) => {
     await page.goto('/');
     await page.locator('#pdf-input').setInputFiles({
       name: 'test.pdf', mimeType: 'application/pdf', buffer: MINIMAL_PDF,
     });
-    await expect(page.locator('#canvas-wrap')).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('#canvas-wrap canvas')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('[data-page-number="1"] canvas')).toBeVisible({ timeout: 5000 });
     await expect(page.locator('#page-num')).toContainText('1 / 1');
     await expect(page.locator('#pdf-name')).toContainText('test.pdf');
-    await expect(page.locator('#upload-area')).toBeHidden();
   });
 
-  test('zoom control changes scale', async ({ page }) => {
+  test('zoom control changes canvas dimensions', async ({ page }) => {
     await page.goto('/');
     await page.locator('#pdf-input').setInputFiles({
       name: 'test.pdf', mimeType: 'application/pdf', buffer: MINIMAL_PDF,
     });
-    await expect(page.locator('#canvas-wrap canvas')).toBeVisible({ timeout: 5000 });
-    const initialWidth = await page.locator('#canvas-wrap canvas').evaluate(el => el.width);
+    await expect(page.locator('[data-page-number="1"] canvas')).toBeVisible({ timeout: 5000 });
+    const initialWidth = await page.locator('[data-page-number="1"] canvas').evaluate((el: HTMLCanvasElement) => el.width);
     await page.selectOption('#scale', '2.0');
     await page.waitForTimeout(500);
-    const newWidth = await page.locator('#canvas-wrap canvas').evaluate(el => el.width);
+    const newWidth = await page.locator('[data-page-number="1"] canvas').evaluate((el: HTMLCanvasElement) => el.width);
     expect(newWidth).toBeGreaterThan(initialWidth);
   });
 });
 
-test.describe('Vocabulary Panel', () => {
-  test('clicking My Vocabulary opens side panel', async ({ page }) => {
+test.describe('Vocabulary Panel & Flashcards', () => {
+  test('clicking My Vocabulary opens side panel with search and export', async ({ page }) => {
     await page.goto('/');
     await page.click('#btn-vocab');
-    await expect(page.locator('#side-panel')).toHaveClass(/open/);
+    await expect(page.locator('#side-panel')).toBeVisible();
     await expect(page.locator('#panel-title')).toContainText('My Vocabulary');
     await expect(page.locator('#tab-vocab')).toHaveClass(/active/);
+    await expect(page.locator('#vocab-search')).toBeVisible();
+    await expect(page.locator('#btn-export-vocab')).toBeVisible();
   });
 
-  test('empty vocabulary shows message', async ({ page }) => {
-    const listResp = await page.request.get('/api/v1/vocab');
-    for (const item of await listResp.json()) {
-      await page.request.delete(`/api/v1/vocab/${item.id}`);
-    }
+  test('close and tab switching work', async ({ page }) => {
     await page.goto('/');
     await page.click('#btn-vocab');
-    await expect(page.locator('#panel-body')).toContainText('No saved words yet', { timeout: 3000 });
-  });
-
-  test('close button closes panel', async ({ page }) => {
-    await page.goto('/');
-    await page.click('#btn-vocab');
-    await expect(page.locator('#side-panel')).toHaveClass(/open/);
-    await page.click('#panel-close');
-    await expect(page.locator('#side-panel')).not.toHaveClass(/open/);
-  });
-
-  test('tab switching works', async ({ page }) => {
-    await page.goto('/');
-    await page.click('#btn-vocab');
-    await expect(page.locator('#tab-vocab')).toHaveClass(/active/);
     await page.click('#tab-grammar');
     await expect(page.locator('#tab-grammar')).toHaveClass(/active/);
-    await expect(page.locator('#tab-vocab')).not.toHaveClass(/active/);
+    await page.click('#panel-close');
+    await expect(page.locator('#side-panel')).toHaveCount(0);
+  });
+
+  test('flashcard modal opens cleanly', async ({ page }) => {
+    await page.goto('/');
+    await page.click('#btn-flashcards');
+    await expect(page.locator('#flashcard-modal')).toBeVisible();
+    await expect(page.locator('#flashcard-modal')).toContainText('Flashcard Review');
   });
 });
 
 test.describe('API Integration', () => {
-  test('vocab CRUD via UI flow', async ({ page }) => {
-    await page.goto('/');
-    const saveResp = await page.request.post('/api/v1/vocab', {
-      data: { word: 'TestWort', definition: 'test word', page_number: 1, pdf_name: 'test.pdf' },
-    });
-    expect(saveResp.ok()).toBeTruthy();
-    const { id } = await saveResp.json();
-    await page.click('#btn-vocab');
-    await expect(page.locator('.vocab-card .vc-word').first()).toBeVisible({ timeout: 3000 });
-    await expect(page.locator('#panel-body')).toContainText('TestWort', { timeout: 3000 });
-    const delResp = await page.request.delete(`/api/v1/vocab/${id}`);
-    expect(delResp.ok()).toBeTruthy();
-  });
+  test('health and lookup endpoints work', async ({ page }) => {
+    const healthResp = await page.request.get('/api/v1/health');
+    expect(healthResp.ok()).toBeTruthy();
+    const health = await healthResp.json();
+    expect(health.status).toBe('ok');
 
-  test('lookup API returns data', async ({ page }) => {
     const resp = await page.request.get('/api/v1/lookup/Haus');
     expect(resp.ok()).toBeTruthy();
     const data = await resp.json();

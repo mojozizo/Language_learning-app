@@ -1,0 +1,8 @@
+{
+  "name": "German PDF Reader",
+  "description": "Read German PDF textbooks in-browser with continuous scrolling, instant word lookups, AI grammar breakdowns, vocabulary export, and flashcard quizzes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -13,12 +13,12 @@ const MINIMAL_PDF = Buffer.from(
 
 const ZOOM_LEVELS = ['0.75', '1.0', '1.5', '2.0'];
 
-async function uploadPdf(page) {
+async function uploadPdf(page: import('@playwright/test').Page) {
   await page.goto('/');
   await page.locator('#pdf-input').setInputFiles({
     name: 'test.pdf', mimeType: 'application/pdf', buffer: MINIMAL_PDF,
   });
-  await expect(page.locator('#canvas-wrap canvas')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('[data-page-number="1"] canvas')).toBeVisible({ timeout: 5000 });
   await page.waitForSelector('.textLayer span', { timeout: 5000 });
 }
 
@@ -85,7 +85,7 @@ test.describe('Text Selection Accuracy', () => {
 
   test('text layer spans cover the rendered text area', async ({ page }) => {
     await uploadPdf(page);
-    const canvasBox = await page.locator('#canvas-wrap canvas').boundingBox();
+    const canvasBox = await page.locator('[data-page-number="1"] canvas').boundingBox();
     const textLayerBox = await page.locator('.textLayer').boundingBox();
     expect(canvasBox).toBeTruthy();
     expect(textLayerBox).toBeTruthy();

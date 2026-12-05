@@ -13,12 +13,12 @@ const UMLAUT_PDF = Buffer.from(
   'trailer<</Size 6/Root 1 0 R>>\nstartxref\n487\n%%EOF'
 );
 
-async function uploadAndWait(page) {
+async function uploadAndWait(page: import('@playwright/test').Page) {
   await page.goto('/');
   await page.locator('#pdf-input').setInputFiles({
     name: 'umlaut-test.pdf', mimeType: 'application/pdf', buffer: UMLAUT_PDF,
   });
-  await expect(page.locator('#canvas-wrap canvas')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('[data-page-number="1"] canvas')).toBeVisible({ timeout: 5000 });
   await page.waitForSelector('.textLayer span', { timeout: 5000 });
   await page.waitForTimeout(500);
 }

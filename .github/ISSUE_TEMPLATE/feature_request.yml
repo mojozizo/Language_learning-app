@@ -1,0 +1,26 @@
+name: Feature Request
+description: Propose a new learning tool, reader enhancement, or AI integration improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or learning need
+      description: What reading or vocabulary workflow gap does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed behavior
+      description: Describe the desired user experience and acceptance criteria.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional context
+      description: Mockups, German textbook edge cases, or references.
+    validations:
+      required: false
